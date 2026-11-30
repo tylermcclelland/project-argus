@@ -9,8 +9,20 @@ alert tcp any any -> $HOME_NET any (msg: "WARNING: Possible DoS attack - SYN Flo
 # content:"." filters for most domain names
 alert dns any any -> any any (msg:"WARNING: Possible DDoS attack - DNS Query Flood"; dns.query; content:"."; threshold:type threshold, track by_src, count 5, seconds 1; classtype:denial-of-service; sid:120; rev:3;)
 
+
 # Tyler's
-#alert tcp any any -> $HOME_NET any (msg:"Potential Port Scan Detected"; priority:1; target:[src_ip|dest_ip] flow:to_server; flags:S,12; threshold:type both, track by_src, count 5, seconds 5; sid:44; rev:1;)
-alert tcp any any -> $HOME_NET any (msg:"Potential Port Scan Detected"; priority:1; flow:to_server; flags:S,12; threshold:type both, track by_src, count 5, seconds 5; sid:44; rev:1;)
-#alert tcp any any -> any any (msg:"Potential Port Scan Detected"; priority:1; flow:to_server; flags:S,12; classtype:attempted-recon; threshold:type threshold, track by_src, count 1, seconds 20; sid:44; rev:1;)
-#alert tcp any any -> 192.168.0.83 any (msg:"Can i see something..."; priority:1; sid:1; rev:1;)
+# Port scanning rule: 
+# threshold will show all tcp syn scans after we see more than 5 matches in <= 5 seconds
+#alert tcp any any -> $HOME_NET any (msg:"Potential Port Scan Detected"; priority:1; target:[src_ip|dest_ip] flow:to_server; flags:S,12; threshold:type threshold, track by_src, count 5, seconds 5; sid:44; rev:1;)
+# threshold will bound the number of alerts to be displayed at 1 (i believe) once we get 5 matches <= 5 seconds
+alert tcp any any -> $HOME_NET any (msg:"WARNING: Potential Port Scan Detected"; priority:1; flow:to_server; flags:S,12; classtype:attempted-recon; threshold:type both, track by_src, count 5, seconds 5; sid:43; rev:1;)
+
+# DHCP attack rules
+# NOTE: the dhcp "protocol" in suricata has just three fields: renewal time, binding time, and lease time
+#       therefore the DHCP attacks we can detect w/ suricata alone are quite limited. Thus, aside from a 
+#       potential DHCP flood all that can reliably be done is to flag any of the aforementioned fields for being too low.
+# simple dhcp inquiry flag, not quite an attack, more so for demo purposes to show we can see and grab dhcp traffic
+#alert dhcp any any -> $HOME_NET any (msg:"Seeing DHCP traffic"; priority:1; flow:to_server; sid:42; rev:1;)
+alert dhcp any any -> $HOME_NET any (msg:"WARNING: DHCP inquiry - potential attempted DHCP exploit... could also be normal DHCP server communication"; priority:3; flow:to_server; sid:41; rev:1;)
+# dhcp flood attack, rudimentary and not quite a starvation attack detection as i'm not able to see if MAC addresses are being spoofed
+alert dhcp any any -> $HOME_NET any (msg:"WARNING: Potential DHCP flood detected - Excessinve DHCP requests observed"; flow:to_server; threshold:type threshold, track by_src, count 5, seconds 5; priority:1; sid:40; rev:1;)

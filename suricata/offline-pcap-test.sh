@@ -42,8 +42,8 @@ tmp_bool=0
 until [ $tmp_bool -eq 1 ]; do
 	#TODO: quick fix, find out how to grab selection withou tbeing case sensitive
 	echo "Would you like to run our default tests (that check if Suricata is running as expected), or do you have your own pcaps you want to test?"
-	echo "1. default / ours (most common)"
-	echo "2. custom / yours"
+	echo "1. default (most common - provided by us)"
+	echo "2. custom  (you will be asked to provide a .pcap file)"
 	read usr_interface_selection
 	if [[ ${default_arr[@]} =~ ${usr_interface_selection} || ${custom_arr[@]} =~ ${usr_interface_selection} ]]; then
 		tmp_bool=1
@@ -171,7 +171,12 @@ until [ $tmp_bool -eq 1 ]; do
 			else
 				# Get the location of the file to be run/inspected
 				read -p "What is the file path of the PCAP file?: " pcap_loc
-
+				# TODO: DELETE THIS AFTER THE DEMO
+				# TESTING: this is for me to save the output of an offline test in the same logs I will be sending
+				#          over for our demo. Then, when i run the live tests, I'll have the logs from that 
+				#		   appended to the aforementioned offline test logs (which should be the same from
+				#		    what you (Morgan) run in the demo) I get from running this code here
+				#sudo suricata -c suricata/suricata_mock.yaml -r $pcap_loc -l /var/log/suricata/ #FOR DEMO PURPOSES
 				sudo suricata -c /etc/suricata/suricata.yaml -r $pcap_loc -l suricata/temp-log-storage/
 				tmp_exit_code=$?
 
